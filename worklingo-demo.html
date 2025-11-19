@@ -1,0 +1,688 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8" />
+<meta name="viewport" content="width=device-width,initial-scale=1" />
+<title>WorkLingo — Mini App</title>
+<style>
+  :root{
+    --bg:#ffffff; --card:#f7f9fc; --muted:#6b7280; --accent:#0b5cff; --accent-2:#ff7a18;
+    --success:#16a34a; --danger:#ef4444; --glass: rgba(15,23,42,0.04);
+  }
+  *{box-sizing:border-box}
+  body{margin:0;font-family:Inter,system-ui,Segoe UI,Roboto,Arial;background:var(--bg);color:#0b1220}
+  .app{max-width:1100px;margin:8px auto;padding:12px}
+  .header{display:flex;align-items:center;justify-content:space-between;gap:12px}
+  .brand{display:flex;align-items:center;gap:10px}
+  .logo{width:56px;height:56px;border-radius:10px;background:linear-gradient(135deg,var(--accent),#65a8ff);display:flex;align-items:center;justify-content:center;color:white;font-weight:700}
+  h1{font-size:18px;margin:0}
+  .small{font-size:13px;color:var(--muted)}
+  .controls{display:flex;gap:8px;align-items:center}
+  .card{background:var(--card);padding:12px;border-radius:12px;border:1px solid var(--glass)}
+  .grid{display:grid;grid-template-columns:1fr 360px;gap:12px;margin-top:12px}
+  .row{display:flex;gap:8px;align-items:center}
+  select,input,textarea,button{font-family:inherit}
+  select, input[type="text"], textarea{padding:8px;border-radius:8px;border:1px solid #e6eef9;background:#fff}
+  button{cursor:pointer;border:0;border-radius:8px;padding:8px 10px}
+  .btn-primary{background:var(--accent);color:white}
+  .btn-ghost{background:transparent;border:1px solid rgba(0,0,0,0.06)}
+  .theme-swatch{width:40px;height:36px;border-radius:8px;cursor:pointer}
+  .phrase-item{display:flex;justify-content:space-between;align-items:center;padding:10px;border-radius:8px;border:1px solid rgba(0,0,0,0.04);margin-top:8px;background:white}
+  .exercise-btn{background:#eef6ff;border:1px solid rgba(11,92,255,0.08);padding:6px 8px;border-radius:6px}
+  .tone-pill{padding:6px 10px;border-radius:999px;border:1px solid rgba(0,0,0,0.06);cursor:pointer}
+  .tone-active{background:linear-gradient(90deg,var(--accent),#6ea8ff);color:white}
+  .mode-pill{padding:6px 8px;border-radius:8px;border:1px solid rgba(0,0,0,0.06);cursor:pointer}
+  .mode-active{background:var(--accent-2);color:white}
+  .muted{color:var(--muted);font-size:13px}
+  .sentence-words button{margin:4px;padding:6px 8px;border-radius:6px;border:1px solid #e6eef9;background:#fff}
+  .result-ok{background:rgba(34,197,94,0.08);padding:8px;border-radius:8px;margin-top:8px}
+  .result-bad{background:rgba(239,68,68,0.06);padding:8px;border-radius:8px;margin-top:8px}
+  .dashboard-bar{height:12px;background:#e6f0ff;border-radius:8px;overflow:hidden}
+  .dashboard-bar > div{height:100%;background:var(--accent)}
+  footer{margin-top:16px;color:var(--muted);font-size:13px;text-align:center}
+  /* responsive */
+  @media(max-width:820px){
+    .grid{grid-template-columns:1fr}
+    .right-col{order:2}
+  }
+</style>
+</head>
+<body>
+<div class="app" id="app">
+  <div class="header">
+    <div class="brand">
+      <div class="logo">WL</div>
+      <div>
+        <h1 id="title">WorkLingo</h1>
+        <div class="small" id="subtitle">Language for the job</div>
+      </div>
+    </div>
+
+    <div class="controls">
+      <label class="small">UI:</label>
+      <select id="uiLang" aria-label="Interface language">
+        <option value="en">English</option>
+        <option value="ru">Русский</option>
+        <option value="ua">Українська</option>
+        <option value="lt">Lietuvių</option>
+      </select>
+
+      <label class="small">Target:</label>
+      <select id="targetLang">
+        <option value="sv">Svenska</option>
+        <option value="de">Deutsch</option>
+        <option value="en">English</option>
+      </select>
+
+      <button id="settingsBtn" class="btn btn-ghost">Settings</button>
+    </div>
+  </div>
+
+  <!-- top quick controls -->
+  <div style="margin-top:10px;display:flex;gap:8px;flex-wrap:wrap;align-items:center">
+    <div class="card" style="padding:8px;display:flex;gap:12px;align-items:center;">
+      <div class="small">Mode:</div>
+      <div id="modes" style="display:flex;gap:6px"></div>
+
+      <div style="width:8px"></div>
+      <div class="small">Tone:</div>
+      <div id="tones" style="display:flex;gap:6px;align-items:center"></div>
+
+      <div style="width:8px"></div>
+      <div class="small">Theme:</div>
+      <div id="themes" style="display:flex;gap:6px;align-items:center"></div>
+    </div>
+
+    <div class="card" style="padding:8px;">
+      <div style="display:flex;gap:8px;align-items:center">
+        <div class="small">Voice speed</div>
+        <input id="voiceSpeed" type="range" min="0.6" max="1.4" step="0.05" value="0.95" />
+        <button id="demoAI" class="btn btn-ghost">AI demo</button>
+      </div>
+    </div>
+  </div>
+
+  <div class="grid">
+    <!-- left main -->
+    <div>
+      <div class="card">
+        <div style="display:flex;justify-content:space-between;align-items:center">
+          <div>
+            <div class="small" id="industryLabel">Industry</div>
+            <select id="industrySelect">
+              <option value="healthcare">Healthcare</option>
+              <option value="construction">Construction</option>
+            </select>
+          </div>
+          <div>
+            <div class="small">Difficulty</div>
+            <select id="difficultySelect">
+              <option value="A1">A1</option>
+              <option value="B1">B1</option>
+              <option value="C1">C1</option>
+            </select>
+          </div>
+        </div>
+
+        <div id="phrases" style="margin-top:12px"></div>
+      </div>
+
+      <div id="convCard" style="margin-top:12px" class="card">
+        <h3 id="convTitle">Conversation Builder</h3>
+        <div class="small" id="convHint">Type a short sentence and choose tone. The app will generate a target-language phrase and practice exercises.</div>
+        <textarea id="convInput" style="width:100%;height:80px;margin-top:8px;border-radius:8px;padding:8px"></textarea>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="buildConv" class="btn btn-primary">Build conversation</button>
+          <button id="resetConv" class="btn btn-ghost">Reset</button>
+          <button id="practiceConv" class="btn btn-ghost">Practice</button>
+        </div>
+        <div id="convResult" style="margin-top:10px"></div>
+      </div>
+
+      <div id="roleCard" style="margin-top:12px" class="card">
+        <h3 id="roleTitle">Roleplay</h3>
+        <div class="small" id="roleHint">Interactive branching scenario</div>
+        <div id="roleContent" style="margin-top:8px"></div>
+        <div id="roleBranches" style="margin-top:8px;display:flex;gap:8px;flex-wrap:wrap"></div>
+      </div>
+    </div>
+
+    <!-- right -->
+    <div class="right-col">
+      <div class="card">
+        <h3 id="practiceTitle">Live Practice</h3>
+        <div id="exerciseArea" style="margin-top:8px">Select a phrase and press Practice to open exercises.</div>
+      </div>
+
+      <div style="margin-top:12px" id="dashboard" class="card">
+        <h3>Dashboard</h3>
+        <div class="small">Progress</div>
+        <div class="dashboard-bar" style="margin-top:6px"><div id="progressFill" style="width:32%"></div></div>
+        <div class="small" style="margin-top:8px">Mastery: <strong id="masteryVal">32%</strong></div>
+
+        <div style="margin-top:12px;display:flex;gap:8px">
+          <div style="flex:1">
+            <div class="small">Streak</div><div style="font-weight:700">7 days</div>
+          </div>
+          <div style="flex:1">
+            <div class="small">Active industries</div><div style="font-weight:700">2</div>
+          </div>
+        </div>
+      </div>
+
+      <div style="margin-top:12px" class="card">
+        <h3>Upgrade</h3>
+        <div class="small">Unlock company features & reports</div>
+        <div style="display:flex;gap:8px;margin-top:8px">
+          <button id="subBtn" class="btn btn-primary">Subscribe €8.99</button>
+          <button id="contactBtn" class="btn btn-ghost">Contact</button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <footer id="footer">WorkLingo — small real version</footer>
+</div>
+
+<script>
+/* -------------------------
+   DATA: UI strings & phrases
+   ------------------------- */
+const UI = {
+  en: {
+    title: "WorkLingo",
+    subtitle: "Language for the job",
+    industryLabel: "Industry",
+    convTitle: "Conversation Builder",
+    roleTitle: "Roleplay",
+    practiceTitle: "Live Practice",
+    buildBtn: "Build conversation",
+    practiceBtn: "Practice",
+    demoAI: "AI demo"
+  },
+  ru: {
+    title: "WorkLingo",
+    subtitle: "Язык для работы",
+    industryLabel: "Отрасль",
+    convTitle: "Конструктор разговора",
+    roleTitle: "Ролевой сценарий",
+    practiceTitle: "Практика",
+    buildBtn: "Сгенерировать",
+    practiceBtn: "Практиковать",
+    demoAI: "Демо ИИ"
+  },
+  ua: {
+    title: "WorkLingo",
+    subtitle: "Мова для роботи",
+    industryLabel: "Галузь",
+    convTitle: "Конструктор розмов",
+    roleTitle: "Рольова гра",
+    practiceTitle: "Практика",
+    buildBtn: "Згенерувати",
+    practiceBtn: "Практикувати",
+    demoAI: "Демо ШІ"
+  },
+  lt: {
+    title: "WorkLingo",
+    subtitle: "Kalba darbui",
+    industryLabel: "Pramonė",
+    convTitle: "Pokybių kūrėjas",
+    roleTitle: "Scenarijus",
+    practiceTitle: "Praktika",
+    buildBtn: "Generuoti",
+    practiceBtn: "Praktikuoti",
+    demoAI: "AI demo"
+  }
+};
+
+// Phrases with translations into target languages (sv, de, en)
+const PHRASES = {
+  healthcare: [
+    {id:'h-a1-1', difficulty:'A1', source_en:'Do you have pain here?', target:{sv:'Har du ont här?', de:'Haben Sie hier Schmerzen?', en:'Do you have pain here?'}},
+    {id:'h-b1-1', difficulty:'B1', source_en:'I will give the medicine at 8 and 20.', target:{sv:'Jag ger medicinen klockan 8 och 20.', de:'Ich gebe die Medizin um 8 und 20 Uhr.', en:'I will give the medicine at 8 and 20.'}},
+    {id:'h-c1-1', difficulty:'C1', source_en:'We need a full report on vitals and changes in condition.', target:{sv:'Vi behöver en fullständig rapport om vitala värden och förändringar i tillståndet.', de:'Wir benötigen einen vollständigen Bericht über Vitalwerte und Zustandsänderungen.', en:'We need a full report on vitals and changes in condition.'}}
+  ],
+  construction: [
+    {id:'c-a1-1', difficulty:'A1', source_en:'Can you pass the hammer?', target:{sv:'Kan du räcka hammaren?', de:'Kannst du den Hammer reichen?', en:'Can you pass the hammer?'}},
+    {id:'c-b1-1', difficulty:'B1', source_en:'Secure the scaffolding before starting.', target:{sv:'Säkra byggnadsställningen innan ni börjar.', de:'Sichern Sie das Gerüst, bevor Sie beginnen.', en:'Secure the scaffolding before starting.'}},
+    {id:'c-c1-1', difficulty:'C1', source_en:'We must comply with the safety checklist and document each inspection.', target:{sv:'Vi måste följa säkerhetskontrollen och dokumentera varje inspektion.', de:'Wir müssen die Sicherheitscheckliste einhalten und jede Inspektion dokumentieren.', en:'We must comply with the safety checklist and document each inspection.'}}
+  ]
+};
+
+/* -------------
+   App state
+   ------------- */
+let state = {
+  uiLang: 'en',
+  targetLang: 'sv',
+  mode: 'pro', // pro | game | friendly | business
+  tone: 'neutral', // polite | neutral | assertive | arguing
+  theme: 'clean',
+  industry: 'healthcare',
+  difficulty: 'A1',
+  voiceSpeed: 0.95,
+  activePhrase: null,
+  masteryMap: {}, // phraseId -> mastery %
+  speechRecognitionAvailable: false
+};
+
+/* --------------------
+   DOM references
+   -------------------- */
+const uiLangSelect = document.getElementById('uiLang');
+const targetLangSelect = document.getElementById('targetLang');
+const modesDiv = document.getElementById('modes');
+const tonesDiv = document.getElementById('tones');
+const themesDiv = document.getElementById('themes');
+const industrySelect = document.getElementById('industrySelect');
+const difficultySelect = document.getElementById('difficultySelect');
+const phrasesDiv = document.getElementById('phrases');
+const convInput = document.getElementById('convInput');
+const convResult = document.getElementById('convResult');
+const buildConvBtn = document.getElementById('buildConv');
+const practiceConvBtn = document.getElementById('practiceConv');
+const convTitle = document.getElementById('convTitle');
+const roleContent = document.getElementById('roleContent');
+const roleBranches = document.getElementById('roleBranches');
+const exerciseArea = document.getElementById('exerciseArea');
+const progressFill = document.getElementById('progressFill');
+const masteryVal = document.getElementById('masteryVal');
+const voiceSpeedInput = document.getElementById('voiceSpeed');
+const demoAIBtn = document.getElementById('demoAI');
+
+/* --------------
+   Initialization
+   -------------- */
+function init(){
+  // UI language
+  uiLangSelect.value = state.uiLang;
+  targetLangSelect.value = state.targetLang;
+  industrySelect.value = state.industry;
+  difficultySelect.value = state.difficulty;
+  voiceSpeedInput.value = state.voiceSpeed;
+
+  // modes
+  renderModes();
+  renderTones();
+  renderThemes();
+  applyUILanguage();
+  renderPhrases();
+  renderRoleplay();
+  renderDashboard();
+  renderExerciseEmpty();
+
+  // event listeners
+  uiLangSelect.addEventListener('change', ()=>{ state.uiLang = uiLangSelect.value; applyUILanguage(); });
+  targetLangSelect.addEventListener('change', ()=>{ state.targetLang = targetLangSelect.value; renderPhrases(); });
+  industrySelect.addEventListener('change', ()=>{ state.industry = industrySelect.value; renderPhrases(); renderRoleplay(); });
+  difficultySelect.addEventListener('change', ()=>{ state.difficulty = difficultySelect.value; renderPhrases(); });
+  voiceSpeedInput.addEventListener('input', ()=>{ state.voiceSpeed = Number(voiceSpeedInput.value); });
+
+  buildConvBtn.addEventListener('click', buildConversation);
+  practiceConvBtn.addEventListener('click', ()=>{ if(lastBuilt) practiceGenerated(lastBuilt); else alert(getText('build_first')); });
+  demoAIBtn.addEventListener('click', demoAITransform);
+
+  // check speech recognition availability
+  window.SpeechRecognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if(window.SpeechRecognition){
+    state.speechRecognitionAvailable = true;
+    console.log('SpeechRecognition supported');
+  } else {
+    console.log('SpeechRecognition not supported');
+  }
+}
+init();
+
+/* --------------------
+   UI helpers & rendering
+   -------------------- */
+function getText(key){
+  // small helper for a few messages (extendable)
+  const texts = {
+    build_first: {en:'Build a conversation first.', ru:'Сначала сгенерируйте предложение.', ua:'Спершу згенеруйте речення.', lt:'Pirma sugeneruokite sakinį.'}
+  };
+  return (texts[key] && texts[key][state.uiLang]) || texts[key] && texts[key]['en'] || '';
+}
+
+function applyUILanguage(){
+  const u = UI[state.uiLang] || UI.en;
+  document.getElementById('title').innerText = u.title;
+  document.getElementById('subtitle').innerText = u.subtitle;
+  document.getElementById('industryLabel').innerText = u.industryLabel;
+  document.getElementById('convTitle').innerText = u.convTitle;
+  document.getElementById('roleTitle').innerText = u.roleTitle;
+  document.getElementById('practiceTitle').innerText = u.practiceTitle;
+  document.getElementById('convHint').innerText = (state.uiLang==='ru' ? 'Введите фразу и выберите тон.' : state.uiLang==='ua' ? 'Введіть фразу і виберіть тон.' : state.uiLang==='lt' ? 'Įveskite sakinį ir pasirinkite toną.' : 'Type a sentence and choose a tone.');
+  document.getElementById('roleHint').innerText = (state.uiLang==='ru' ? 'Интерактивный сценарий' : state.uiLang==='ua' ? 'Інтерактивний сценарій' : state.uiLang==='lt' ? 'Interaktyvus scenarijus' : 'Interactive branching scenario');
+  document.getElementById('practiceTitle').innerText = u.practiceTitle;
+  // small buttons
+  document.getElementById('buildConv').innerText = u.buildBtn || 'Build';
+}
+
+function renderModes(){
+  modesDiv.innerHTML = '';
+  const modes = ['pro','business','friendly','game'];
+  modes.forEach(m=>{
+    const el = document.createElement('div');
+    el.className = 'mode-pill ' + (state.mode===m ? 'mode-active' : '');
+    el.innerText = m.charAt(0).toUpperCase() + m.slice(1);
+    el.onclick = ()=>{ state.mode = m; renderModes(); applyMode(); };
+    modesDiv.appendChild(el);
+  });
+}
+
+function renderTones(){
+  tonesDiv.innerHTML = '';
+  const tones = ['polite','neutral','assertive','arguing'];
+  tones.forEach(t=>{
+    const el = document.createElement('div');
+    el.className = 'tone-pill ' + (state.tone===t ? 'tone-active' : '');
+    el.innerText = t.charAt(0).toUpperCase() + t.slice(1);
+    el.onclick = ()=>{ state.tone = t; renderTones(); };
+    tonesDiv.appendChild(el);
+  });
+}
+
+function renderThemes(){
+  themesDiv.innerHTML = '';
+  const colors = ['#0b5cff','#0366d6','#60a5fa','#ff7a18','#0f172a'];
+  colors.forEach((c,i)=>{
+    const s = document.createElement('div');
+    s.className = 'theme-swatch';
+    s.style.background = c;
+    s.onclick = ()=>{ document.documentElement.style.setProperty('--accent', c); };
+    themesDiv.appendChild(s);
+  });
+}
+
+function applyMode(){
+  // small cosmetic changes per mode
+  const subtitle = document.getElementById('subtitle');
+  if(state.mode==='game'){ subtitle.innerText = 'Game mode — gamified UI'; document.documentElement.style.setProperty('--accent-2','#f59e0b'); }
+  else if(state.mode==='friendly'){ subtitle.innerText = 'Friendly mode — approachable UI'; document.documentElement.style.setProperty('--accent-2','#60a5fa'); }
+  else if(state.mode==='business'){ subtitle.innerText = 'Business mode — corporate UI'; document.documentElement.style.setProperty('--accent-2','#0b5cff'); }
+  else { subtitle.innerText = 'Pro mode — full feature view'; document.documentElement.style.setProperty('--accent-2','#ff7a18'); }
+}
+
+/* --------------------
+   Phrase listing
+   -------------------- */
+function renderPhrases(){
+  phrasesDiv.innerHTML = '';
+  const list = PHRASES[state.industry].filter(p=>p.difficulty===state.difficulty);
+  if(list.length===0){ phrasesDiv.innerHTML = '<div class="small">No phrases at this level.</div>'; return; }
+  list.forEach(p=>{
+    const el = document.createElement('div');
+    el.className = 'phrase-item';
+    const targetText = p.target[state.targetLang] || p.target['en'];
+    el.innerHTML = `<div><div style="font-weight:600">${p.source_en}</div><div class="muted">${p.difficulty} • ${p.id}</div></div>
+      <div style="display:flex;gap:8px;align-items:center">
+        <button class="btn btn-ghost" onclick='playTTS(${JSON.stringify(targetText)})'>🔊</button>
+        <button class="btn btn-primary" onclick='openPractice(${JSON.stringify(p.id)})'>Practice</button>
+      </div>`;
+    phrasesDiv.appendChild(el);
+  });
+}
+
+/* --------------------
+   Roleplay scenarios
+   -------------------- */
+function renderRoleplay(){
+  roleContent.innerHTML = '';
+  roleBranches.innerHTML = '';
+  const scenario = state.industry==='construction' ? {
+    title:'Urgent scaffold repair',
+    lines:[{speaker:'Boss', text:'We need the scaffolding secured before the client arrives.'}],
+    branches:[{id:'b1', text:'I can finish in 10 minutes.'},{id:'b2', text:'We lack the right bolts; need supplier.'}]
+  } : {
+    title:'Patient check',
+    lines:[{speaker:'Nurse', text:'Do you feel pain here?'}],
+    branches:[{id:'b1', text:'I will call the doctor.'},{id:'b2', text:'I will take your vitals.'}]
+  };
+  document.getElementById('roleTitle').innerText = scenario.title;
+  scenario.lines.forEach(l=>{
+    const d = document.createElement('div'); d.style.marginBottom='8px';
+    d.innerHTML = `<div style="font-weight:700">${l.speaker}</div><div class="small">${l.text}</div>`;
+    roleContent.appendChild(d);
+    playTTSFallback(l.text);
+  });
+  scenario.branches.forEach(b=>{
+    const btn = document.createElement('button');
+    btn.className = 'btn btn-ghost';
+    btn.innerText = b.text;
+    btn.onclick = ()=> chooseBranch(b);
+    roleBranches.appendChild(btn);
+  });
+}
+
+function chooseBranch(branch){
+  const transformed = toneTransform(branch.text, state.tone);
+  const d = document.createElement('div'); d.style.marginTop='8px';
+  d.innerHTML = `<div style="font-weight:700">You</div><div class="small">${transformed}</div>`;
+  roleContent.appendChild(d);
+  playTTSFallback(transformed);
+  setTimeout(()=> {
+    const reaction = document.createElement('div'); reaction.style.marginTop='8px';
+    const bossText = toneTransform('Are you sure that is safe?', state.tone);
+    reaction.innerHTML = `<div style="font-weight:700">${state.industry==='construction' ? 'Boss' : 'Nurse'}</div><div class="small">${bossText}</div>`;
+    roleContent.appendChild(reaction);
+    playTTSFallback(bossText);
+  },700);
+}
+
+/* --------------------
+   Exercises & practice
+   -------------------- */
+function openPractice(phraseId){
+  // find phrase across industries
+  let found = null;
+  Object.keys(PHRASES).forEach(k=>{
+    PHRASES[k].forEach(p=>{ if(p.id===phraseId) found=p; })
+  });
+  if(!found){ alert('Phrase not found'); return; }
+  state.activePhrase = found;
+  renderExercise(found);
+}
+
+function renderExercise(phrase){
+  exerciseArea.innerHTML = '';
+  const container = document.createElement('div'); container.className='card';
+  const target = phrase.target[state.targetLang] || phrase.target['en'];
+  container.innerHTML = `<div style="display:flex;justify-content:space-between;align-items:center">
+    <div><div style="font-weight:700">${phrase.source_en}</div><div class="small">Preview: <em>${target}</em></div></div>
+    <div style="display:flex;gap:8px"><button class="btn btn-ghost" onclick='playTTS(${JSON.stringify(target)})'>Play</button><button class="btn btn-ghost" onclick='state.activePhrase=null; renderExerciseEmpty()'>Close</button></div>
+  </div>`;
+  // Multiple choice
+  const pool = Object.values(PHRASES).flat();
+  const distractors = pool.filter(p=>p.id!==phrase.id).slice(0,3).map(p=>p.target[state.targetLang]||p.target.en);
+  const options = shuffleArray([target, ...distractors]);
+  const mcDiv = document.createElement('div'); mcDiv.style.marginTop='12px';
+  mcDiv.innerHTML = `<div class="small">1) Multiple choice</div>`;
+  const grid = document.createElement('div'); grid.style.display='grid'; grid.style.gridTemplateColumns='1fr 1fr'; grid.style.gap='8px'; grid.style.marginTop='8px';
+  options.forEach(o=>{
+    const b = document.createElement('button'); b.className='tone-pill'; b.innerText=o;
+    b.onclick = ()=>{
+      const ok = o === target;
+      showResult(ok);
+    };
+    grid.appendChild(b);
+  });
+  mcDiv.appendChild(grid);
+  container.appendChild(mcDiv);
+
+  // Sentence builder
+  const sbDiv = document.createElement('div'); sbDiv.style.marginTop='12px';
+  sbDiv.innerHTML = `<div class="small">2) Sentence builder — tap words in order</div>`;
+  const words = (target+'').split(' ').map(w=>w.replace(/[.,;:!?]/g,''));
+  const scrambled = shuffleArray(words.slice());
+  const builtBox = document.createElement('div'); builtBox.style.marginTop='8px'; builtBox.style.padding='8px'; builtBox.style.border='1px dashed #e6eef9'; builtBox.style.borderRadius='8px'; builtBox.innerText='';
+  const wordsWrap = document.createElement('div'); wordsWrap.className='sentence-words'; wordsWrap.style.marginTop='8px';
+  let constructed = [];
+  scrambled.forEach(w=>{
+    const wb = document.createElement('button'); wb.className='word-btn'; wb.innerText = w;
+    wb.onclick = ()=>{ constructed.push(w); builtBox.innerText = constructed.join(' '); if(constructed.join(' ')===words.join(' ')) showResult(true); };
+    wordsWrap.appendChild(wb);
+  });
+  const resetBtn = document.createElement('button'); resetBtn.className='btn btn-ghost'; resetBtn.style.marginLeft='8px'; resetBtn.innerText='Reset'; resetBtn.onclick = ()=>{ constructed=[]; builtBox.innerText=''; };
+  sbDiv.appendChild(wordsWrap); sbDiv.appendChild(builtBox); sbDiv.appendChild(resetBtn);
+  container.appendChild(sbDiv);
+
+  // Fill the gap
+  const fgDiv = document.createElement('div'); fgDiv.style.marginTop='12px';
+  const gapIdx = Math.max(1, Math.floor(words.length/2));
+  const gapSentence = words.map((w,i)=> i===gapIdx ? '____' : w).join(' ');
+  fgDiv.innerHTML = `<div class="small">3) Fill the gap</div><div style="margin-top:8px">${gapSentence}</div>`;
+  const input = document.createElement('input'); input.type='text'; input.style.width='100%'; input.style.marginTop='8px'; input.style.padding='8px'; input.style.borderRadius='8px';
+  const checkBtn = document.createElement('button'); checkBtn.className='btn btn-primary'; checkBtn.style.marginTop='8px'; checkBtn.innerText='Check';
+  checkBtn.onclick = ()=>{ const ok = input.value.trim().toLowerCase()===words[gapIdx].toLowerCase(); showResult(ok); };
+  fgDiv.appendChild(input); fgDiv.appendChild(checkBtn);
+  container.appendChild(fgDiv);
+
+  exerciseArea.appendChild(container);
+}
+
+function renderExerciseEmpty(){
+  exerciseArea.innerHTML = 'Select a phrase and press Practice to open exercises.';
+}
+
+function showResult(ok){
+  const r = document.createElement('div'); r.className = ok ? 'result-ok' : 'result-bad';
+  r.innerText = ok ? 'Correct ✅' : 'Not quite — try again.';
+  exerciseArea.appendChild(r);
+  if(ok){
+    // update mastery
+    const id = state.activePhrase ? state.activePhrase.id : null;
+    if(id){
+      state.masteryMap[id] = Math.min(100, (state.masteryMap[id]||0) + 15);
+      // recompute average as mastery metric
+      const vals = Object.values(state.masteryMap); const avg = vals.length ? Math.round(vals.reduce((a,b)=>a+b,0)/vals.length) : 0;
+      state.mastery = avg;
+      renderDashboard();
+    }
+  }
+}
+
+/* --------------------
+   Conversation builder (mock AI)
+   -------------------- */
+let lastBuilt = null;
+function buildConversation(){
+  const input = convInput.value.trim();
+  if(!input) { alert('Write a sentence first'); return; }
+  // pick a phrase from current industry and apply toneTransform to target language text
+  const sample = PHRASES[state.industry][Math.floor(Math.random()*PHRASES[state.industry].length)];
+  const target = sample.target[state.targetLang] || sample.target.en;
+  const transformed = toneTransform(target, state.tone);
+  const built = {id:'gen-'+Date.now(), source: input, target: transformed, difficulty: state.difficulty};
+  lastBuilt = built;
+  convResult.innerHTML = `<div class="card"><div style="font-weight:700">${built.source}</div><div class="small">${built.target}</div></div>`;
+  playTTSFallback(built.target);
+}
+
+function practiceGenerated(gen){
+  if(!gen){ alert('No generated phrase'); return; }
+  renderExercise(gen);
+}
+
+/* --------------------
+   Tone transform (simple)
+   -------------------- */
+function toneTransform(text, tone){
+  if(!text) return text;
+  if(tone==='polite') return text + ' (vänligt)';
+  if(tone==='neutral') return text;
+  if(tone==='assertive') return text.replace(/\.$/,'!') + '!';
+  if(tone==='arguing') return text + ' — It is important you understand.';
+  return text;
+}
+
+/* --------------------
+   Audio (TTS)
+   -------------------- */
+function playTTSFallback(text){
+  // For roleplay system-level texts we speak in target language if possible
+  const lang = detectLangFromText(text) || state.targetLang || 'en';
+  playTTS(text, lang);
+}
+
+function detectLangFromText(text){
+  if(/[åäöÅÄÖ]/.test(text)) return 'sv';
+  if(/[äöüßÄÖÜ]/.test(text)) return 'de';
+  // fallback simple heuristic for english
+  if(/[the|and|is|are|do|you]/i.test(text)) return 'en';
+  return state.targetLang || 'en';
+}
+
+function playTTS(text, lang) {
+  if(!('speechSynthesis' in window)){ alert('TTS not supported'); return; }
+  const u = new SpeechSynthesisUtterance(String(text));
+  // map short codes
+  const langMap = { sv: 'sv-SE', de: 'de-DE', en:'en-US' };
+  u.lang = langMap[lang] || (lang.startsWith('sv') ? 'sv-SE' : (lang.startsWith('de') ? 'de-DE' : 'en-US'));
+  u.rate = state.voiceSpeed;
+  // try to choose a matching voice if available
+  const voices = window.speechSynthesis.getVoices();
+  if(voices && voices.length){
+    const match = voices.find(v => v.lang && v.lang.startsWith(u.lang.split('-')[0])) || voices.find(v => v.lang && v.lang.startsWith('en')) || voices[0];
+    if(match) u.voice = match;
+  }
+  window.speechSynthesis.cancel();
+  window.speechSynthesis.speak(u);
+}
+
+/* --------------------
+   Demo AI button
+   -------------------- */
+function demoAITransform(){
+  const sample = PHRASES[state.industry][Math.floor(Math.random()*PHRASES[state.industry].length)];
+  const t = sample.target[state.targetLang] || sample.target.en;
+  const out = toneTransform(t, state.tone);
+  alert('AI demo:\n"' + sample.source_en + '" -> "' + out + '"');
+  playTTSFallback(out);
+}
+
+/* --------------------
+   Dashboard
+   -------------------- */
+function renderDashboard(){
+  progressFill.style.width = (state.mastery || 0) + '%';
+  masteryVal.innerText = (state.mastery || 0) + '%';
+}
+
+/* --------------------
+   Utilities
+   -------------------- */
+function shuffleArray(arr){ const a = arr.slice(); for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; } return a; }
+
+/* --------------------
+   Demo wiring (global helpers used in HTML buttons)
+   -------------------- */
+window.playTTS = playTTS; // for inline debug
+window.openPractice = (id)=> openPractice(id);
+window.state = state;
+
+/* --------------------
+   Misc helpers invoked earlier
+   -------------------- */
+function renderDashboard(){ progressFill.style.width = (state.mastery||0) + '%'; masteryVal.innerText = (state.mastery||0) + '%'; }
+function renderAll(){ applyUILanguage(); renderModes(); renderTones(); renderThemes(); renderPhrases(); renderRoleplay(); renderDashboard(); }
+
+/* Initialize UI elements that require DOM ready */
+document.addEventListener('DOMContentLoaded', function(){
+  init(); // already invoked but ensure DOM complete
+  renderAll();
+});
+
+/* Small additions: create phrases listing onclick handlers via delegated functions */
+function openPracticeFromInline(id){
+  openPractice(id);
+}
+
+/* Expose certain functions for debug/quick access in console */
+window.buildConversation = buildConversation;
+window.demoAITransform = demoAITransform;
+window.openPractice = openPractice;
+
+</script>
+</body>
+</html>
